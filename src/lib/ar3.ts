@@ -52,6 +52,7 @@ export type SafetyCheck = {
 
 export type Decision = {
   payment_id: string;
+  trace_id: string;
   category: FailureCategory;
   action: DecisionAction;
   reason: string;
@@ -62,6 +63,12 @@ export type Decision = {
   idempotency_key: string | null;
   attempt_number: number | null;
   signature: string | null;
+};
+
+export type TraceEvent = {
+  at: string;
+  kind: string;
+  summary: string;
 };
 
 export type DecidePayload = {
@@ -154,50 +161,40 @@ export const CHECK_NAMES = [
   "Look-alike and hidden text",
 ] as const;
 
-const DEFAULT_CHECK_STATUSES: CheckStatus[] = [
-  "passed",
-  "passed",
-  "passed",
-  "not_relevant",
-  "passed",
-  "passed",
-  "not_relevant",
-  "not_relevant",
-  "passed",
-  "not_relevant",
-  "passed",
-  "not_relevant",
-  "not_relevant",
-  "passed",
-  "passed",
-  "passed",
-  "passed",
-];
-
-export const DEFAULT_DECISION: Decision = {
-  payment_id: "demo",
-  category: "ISSUER_TEMPORARY",
-  action: "RETRY_SCHEDULED",
-  reason: "Beneficiary bank core system is temporarily offline; schedule an automated retry in 30 minutes.",
-  confidence: 0.97,
-  source: "RULE",
-  wait_minutes: 30,
-  checks: CHECK_IDS.map((name, index) => ({
-    name,
-    status: DEFAULT_CHECK_STATUSES[index] ?? "not_relevant",
-  })),
-  idempotency_key: "req_ar3_84f1c9",
-  attempt_number: 1,
-  signature: "hmac_sha256_7a91e4b20f9d...c802",
-};
-
 export const RATE_LIMIT_MESSAGE = "Demo limit reached, try again in an hour";
 export const NETWORK_ERROR_MESSAGE =
   "The demo server is waking up (free hosting), try again in 30 seconds";
 export const DECISION_TIMEOUT_MS = 40_000;
 
 export function getApiBaseUrl(): string {
-  return (import.meta.env["VITE_AR3_API_URL"] ?? "").replace(/\/$/, "");
+  return (import.meta.env["VITE_AR3_API_URL"] || "https://ar3-api.onrender.com").replace(/\/$/, "");
+}
+
+export function parseTraceEvents(body: unknown): TraceEvent[] | null {
+  const rawEvents = Array.isArray(body)
+    ? body
+    : body && typeof body === "object" && "events" in body && Array.isArray(body.events)
+      ? body.events
+      : null;
+
+  if (!rawEvents) return null;
+
+  return rawEvents.flatMap((rawEvent): TraceEvent[] => {
+    if (!rawEvent || typeof rawEvent !== "object") return [];
+
+    const event = rawEvent as Record<string, unknown>;
+    const at = event["at"];
+    const kind = event["kind"];
+    const summary = event["summary"] ?? event["message"] ?? event["description"];
+
+    if (typeof at !== "string" || typeof kind !== "string") return [];
+
+    return [{
+      at,
+      kind,
+      summary: typeof summary === "string" ? summary : kind,
+    }];
+  });
 }
 
 export function rupeesToPaise(rupees: number): number {

@@ -8,7 +8,7 @@ import {
   LoaderCircle,
   Minus,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,6 @@ import {
   CHECK_IDS,
   CHECK_NAMES,
   DECISION_TIMEOUT_MS,
-  DEFAULT_DECISION,
   DEFAULT_FORM,
   NETWORK_ERROR_MESSAGE,
   RATE_LIMIT_MESSAGE,
@@ -31,11 +30,13 @@ import {
   fetchDemoPresets,
   firstValidationMessage,
   getApiBaseUrl,
+  parseTraceEvents,
   signatureLabel,
   waitLabel,
   type ApiPreset,
   type Decision,
   type FormValues,
+  type TraceEvent,
 } from "@/lib/ar3";
 
 const demoPresetsQueryOptions = queryOptions({
@@ -98,12 +99,23 @@ function RouteLoadError({ error, reset }: ErrorComponentProps) {
 function TryPaymentPage() {
   const { data: presetResult } = useSuspenseQuery(demoPresetsQueryOptions);
   const [form, setForm] = useState<FormValues>(DEFAULT_FORM);
-  const [activePreset, setActivePreset] = useState<string | null>("UPI AutoPay, bank down");
-  const [decision, setDecision] = useState<Decision>(DEFAULT_DECISION);
+  const [activePreset, setActivePreset] = useState<string | null>(null);
+  const [decision, setDecision] = useState<Decision | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [safetyReadout, setSafetyReadout] = useState("Hover any pill to inspect its safety check name.");
+  const healthPingStarted = useRef(false);
+  const [isTimelineOpen, setIsTimelineOpen] = useState(false);
+  const [isTraceLoading, setIsTraceLoading] = useState(false);
+  const [traceEvents, setTraceEvents] = useState<TraceEvent[] | null>(null);
+  const [traceError, setTraceError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (healthPingStarted.current) return;
+    healthPingStarted.current = true;
+    void fetch(`${getApiBaseUrl()}/healthz`).catch(() => undefined);
+  }, []);
 
   const updateForm = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -162,6 +174,9 @@ function TryPaymentPage() {
       setDecision(body as Decision);
       setCopied(false);
       setSafetyReadout("Hover any pill to inspect its safety check name.");
+      setIsTimelineOpen(false);
+      setTraceEvents(null);
+      setTraceError(null);
     } catch {
       setErrorMessage(NETWORK_ERROR_MESSAGE);
     } finally {
@@ -173,13 +188,38 @@ function TryPaymentPage() {
   const [useModel, setUseModel] = useState(true);
 
   const copySignature = async () => {
-    if (!decision.signature) return;
+    if (!decision?.signature) return;
     try {
       await navigator.clipboard.writeText(decision.signature);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const loadTimeline = async () => {
+    if (!decision?.trace_id) return;
+
+    setIsTimelineOpen(true);
+    setIsTraceLoading(true);
+    setTraceError(null);
+
+    try {
+      const response = await fetch(
+        `${getApiBaseUrl()}/v1/demo/trace/${encodeURIComponent(decision.trace_id)}`,
+        { headers: { Accept: "application/json" } },
+      );
+      if (!response.ok) throw new Error("Trace request failed");
+
+      const events = parseTraceEvents(await response.json().catch(() => null));
+      if (!events) throw new Error("Trace response was invalid");
+      setTraceEvents(events);
+    } catch {
+      setTraceEvents(null);
+      setTraceError("Timeline unavailable.");
+    } finally {
+      setIsTraceLoading(false);
     }
   };
 
@@ -201,6 +241,8 @@ function TryPaymentPage() {
     }
     return { label: "Not relevant", Icon: Minus, className: "bg-status-neutral-bg text-status-neutral" };
   };
+
+  const safetyChecks = decision?.checks ?? CHECK_IDS.map((name) => ({ name, status: "not_relevant" as const }));
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 py-12 sm:px-8">
@@ -407,28 +449,78 @@ function TryPaymentPage() {
                 <span>{errorMessage}</span>
               </div>
             )}
-            <header className="flex flex-col gap-2 border-b border-border pb-6">
-              <span className="font-label text-label-md text-muted-foreground">AR3 Decision</span>
-              <div className="flex items-center gap-4">
-                <span aria-hidden="true" className={`h-7 w-7 shrink-0 rounded-[6px] ${ACTION_COLOR_CLASSES[decision.action]}`} />
-                <h2 id="decision-heading" className="font-display text-display-lg-mobile text-foreground md:text-display-lg">
-                  {ACTION_LABELS[decision.action]}
-                </h2>
-              </div>
-              <p className="font-body text-body-lg text-pretty text-muted-foreground">{decision.reason}</p>
-            </header>
+            {decision ? (
+              <>
+                <header className="flex flex-col gap-2 border-b border-border pb-6">
+                  <span className="font-label text-label-md text-muted-foreground">AR3 Decision</span>
+                  <div className="flex items-center gap-4">
+                    <span aria-hidden="true" className={`h-7 w-7 shrink-0 rounded-[6px] ${ACTION_COLOR_CLASSES[decision.action]}`} />
+                    <h2 id="decision-heading" className="font-display text-display-lg-mobile text-foreground md:text-display-lg">
+                      {ACTION_LABELS[decision.action]}
+                    </h2>
+                  </div>
+                  <p className="font-body text-body-lg text-pretty text-muted-foreground">{decision.reason}</p>
+                </header>
 
-            <section aria-labelledby="facts-heading">
-              <h3 id="facts-heading" className="sr-only">Decision facts</h3>
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-                <Fact label="Diagnosis" value={categoryLabel(decision.category)} />
-                <Fact label="Confidence" value={`${Math.round(decision.confidence * 100)}%`} numeric />
-                <Fact label="Decided by" value={SOURCE_LABELS[decision.source]} />
-                <Fact label="Attempt" value={decision.attempt_number === null ? "None" : `${decision.attempt_number} of 3`} numeric />
-                <Fact label="Wait" value={waitLabel(decision)} numeric />
-                <Fact label="Request ID" value={decision.idempotency_key ?? "None"} mono />
-              </dl>
-            </section>
+                <section aria-labelledby="facts-heading">
+                  <h3 id="facts-heading" className="sr-only">Decision facts</h3>
+                  <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+                    <Fact label="Diagnosis" value={categoryLabel(decision.category)} />
+                    <Fact label="Confidence" value={`${Math.round(decision.confidence * 100)}%`} numeric />
+                    <Fact label="Decided by" value={SOURCE_LABELS[decision.source]} />
+                    <Fact label="Attempt" value={decision.attempt_number === null ? "None" : `${decision.attempt_number} of 3`} numeric />
+                    <Fact label="Wait" value={waitLabel(decision)} numeric />
+                    <Fact label="Request ID" value={decision.idempotency_key ?? "None"} mono />
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <dt className="font-label text-label-md text-muted-foreground">Trace ID</dt>
+                      <dd className="break-all font-mono text-mono-md text-foreground">{decision.trace_id}</dd>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isTraceLoading}
+                        onClick={() => void loadTimeline()}
+                        className="mt-1 w-fit rounded-[10px] border-border bg-muted font-label text-label-md"
+                      >
+                        {isTraceLoading && <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />}
+                        View timeline
+                      </Button>
+                    </div>
+                  </dl>
+                </section>
+
+                {isTimelineOpen && (
+                  <section aria-label="Trace timeline" className="rounded-[12px] border border-border bg-muted/60 p-4">
+                    <h3 className="mb-3 font-title text-title-md text-foreground">Trace timeline</h3>
+                    {isTraceLoading && <p className="font-body text-body-md text-muted-foreground">Loading timeline…</p>}
+                    {traceError && <p role="alert" className="font-body text-body-md text-destructive">{traceError}</p>}
+                    {traceEvents?.length === 0 && <p className="font-body text-body-md text-muted-foreground">No timeline events.</p>}
+                    {traceEvents && traceEvents.length > 0 && (
+                      <ol className="flex flex-col divide-y divide-border" aria-label="Timeline events">
+                        {traceEvents.map((event, index) => (
+                          <li key={`${event.at}-${event.kind}-${index}`} className="grid min-w-0 gap-1 py-3 first:pt-0 last:pb-0">
+                            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                              <time className="font-mono text-mono-sm text-muted-foreground">{event.at}</time>
+                              <span className="font-label text-label-md text-foreground">{event.kind}</span>
+                            </div>
+                            <p className="truncate font-body text-body-md text-muted-foreground" title={event.summary}>
+                              {event.summary}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </section>
+                )}
+              </>
+            ) : (
+              <header className="flex flex-col gap-2 border-b border-border pb-6">
+                <span className="font-label text-label-md text-muted-foreground">AR3 Decision</span>
+                <h2 id="decision-heading" className="font-display text-display-lg-mobile text-foreground md:text-display-lg">
+                  Pick an example and press Decide
+                </h2>
+              </header>
+            )}
 
             <section aria-labelledby="safety-checks-heading" className="flex flex-col gap-2 border-t border-border pt-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -440,7 +532,7 @@ function TryPaymentPage() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1" role="list" aria-label="17 safety checks">
-                {decision.checks.map((check, index) => {
+                {safetyChecks.map((check, index) => {
                   const name = checkName(check.name, index);
                   const state = checkState(check.status);
                   const Icon = state.Icon;
@@ -463,7 +555,7 @@ function TryPaymentPage() {
               <p className="min-h-5 font-label text-label-sm text-muted-foreground" aria-live="polite">{safetyReadout}</p>
             </section>
 
-            <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+            {decision && <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 {decision.signature && (
                   <span role="status" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-retry-now-bg px-2 py-1 font-label text-label-sm text-status-retry-now">
@@ -486,7 +578,7 @@ function TryPaymentPage() {
                 {copied ? <Check aria-hidden="true" /> : <Clipboard aria-hidden="true" />}
                 {copied ? "Copied" : "Copy signature"}
               </Button>
-            </footer>
+            </footer>}
           </article>
         </div>
       </div>
