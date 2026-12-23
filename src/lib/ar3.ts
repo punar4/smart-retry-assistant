@@ -115,8 +115,8 @@ export const ACTION_COLOR_CLASSES: Record<DecisionAction, string> = {
 
 export const SOURCE_LABELS: Record<DecisionSource, string> = {
   RULE: "Rule",
-  LLM_FAST: "AI read",
-  LLM_ULTRA: "AI read",
+  LLM_FAST: "Nemotron",
+  LLM_ULTRA: "Nemotron (larger model)",
   POLICY: "Safety check",
   FALLBACK: "Sent to a person",
 };
@@ -284,3 +284,20 @@ export function signatureLabel(signature: string): string {
     ? `${signature.slice(0, 20)}...${signature.slice(-4)}`
     : signature;
 }
+
+export const AI_UNAVAILABLE_MESSAGE = "The AI is unavailable right now, so AR3 sent this to a person.";
+
+/** Reason text for people: hides raw provider error codes. */
+export function displayReason(reason: string): string {
+  return reason.includes("provider errors") ? AI_UNAVAILABLE_MESSAGE : reason;
+}
+
+/** Extra example shown on the Try page next to the server's examples. */
+export const PAYPAL_PRESET: ApiPreset = {
+  name: "PayPal server error",
+  method: "PAYPAL",
+  channel: "LIVE_CHECKOUT",
+  error_code: "INTERNAL_SERVER_ERROR",
+  error_description: "PayPal returned an internal server error while capturing the order",
+  amount_paise: 418000,
+};

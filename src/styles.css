@@ -157,7 +157,7 @@
   --radius: 10px;
   --font-inter: "Inter", sans-serif;
   --font-source-code-pro: "Source Code Pro", monospace;
-  --background: oklch(0.982481 0.005666 128.5247);
+  --background: oklch(1 0 0);
   --foreground: oklch(0.222469 0.005934 156.7121);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.222469 0.005934 156.7121);

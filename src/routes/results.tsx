@@ -52,7 +52,7 @@ const rows = [
 
 function ResultsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-12 px-4 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-4 py-8 sm:px-8">
       <section>
         <h1 className="mb-2 font-headline text-headline-lg text-foreground">Results</h1>
         <p className="max-w-prose font-body text-body-lg text-pretty text-muted-foreground">
@@ -64,7 +64,7 @@ function ResultsPage() {
         <h2 id="stats-heading" className="sr-only">Key benchmark metrics</h2>
         <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
           {metrics.map((metric) => (
-            <article key={metric.title} className="flex h-full flex-col justify-between gap-2 rounded-[16px] border border-border bg-card p-8 shadow-card">
+            <article key={metric.title} className="flex h-full flex-col justify-between gap-2 rounded-[6px] border border-border bg-card p-8">
               <span className="font-display text-display-lg tabular-nums text-primary">{metric.value}</span>
               <div className="flex flex-col gap-1">
                 <h3 className="font-title text-title-md text-foreground">{metric.title}</h3>
@@ -73,6 +73,19 @@ function ResultsPage() {
             </article>
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="history-heading" className="flex flex-col gap-4">
+        <h2 id="history-heading" className="font-headline text-headline-md text-foreground">How the score moved</h2>
+        <ol className="flex flex-col gap-2 font-body text-body-lg text-foreground">
+          <li><span className="font-title tabular-nums">98%</span> on the first 150 test cases.</li>
+          <li><span className="font-title tabular-nums">81%</span> on the first run over 286 real public error codes, with 3 unsafe retries.</li>
+          <li><span className="font-title tabular-nums">88%</span> and 0 unsafe after fixes, on the same 286 codes, so not a fresh test.</li>
+        </ol>
+        <p className="font-body text-body-lg text-foreground">
+          Same models on two providers: <span className="font-title">3.4x cheaper</span>, and no more changed decisions than a plain rerun.
+        </p>
+        <p className="font-body text-body-md text-muted-foreground">Measured on Nemotron 3. The live demo runs Nemotron 3.5.</p>
       </section>
 
       <section aria-labelledby="comparison-heading" className="flex flex-col gap-6">
@@ -85,7 +98,7 @@ function ResultsPage() {
           </span>
         </div>
 
-        <div className="w-full overflow-x-auto rounded-[16px] border border-border bg-card shadow-card">
+        <div className="w-full overflow-x-auto rounded-[6px] border border-border bg-card">
           <table className="w-full min-w-[720px] border-collapse text-left" aria-label="Benchmark comparison">
             <thead>
               <tr className="border-b border-border bg-muted">

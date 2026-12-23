@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Check, Brain, ListChecks, Shield, UserRoundCheck } from "lucide-react";
+import { Check } from "lucide-react";
 
 export const Route = createFileRoute("/how-it-works")({
   component: HowItWorksPage,
@@ -27,22 +27,18 @@ const pipeline = [
   {
     title: "Rules",
     text: "32 known card, UPI and PayPal codes map straight to a diagnosis and action. No AI needed.",
-    Icon: ListChecks,
   },
   {
     title: "AI reads twice",
-    text: "Unknown codes: Nemotron reads twice, thinking off then on. Both must agree on the diagnosis, or a larger model breaks the tie. Otherwise a person decides.",
-    Icon: Brain,
+    text: "Unknown codes: Nemotron reads twice, thinking off then on. Below 70% confidence, or if the two reads disagree, a larger model checks. Still unsure: a person decides.",
   },
   {
     title: "Safety checks",
     text: "17 fixed checks review every proposal. They can only make it safer: retry becomes stop or human review, never the other way.",
-    Icon: Shield,
   },
   {
     title: "Human approval",
     text: "A person approves the exact plan before AR3 acts. One approval runs once and expires. Unsure cases wait in a review queue.",
-    Icon: UserRoundCheck,
   },
 ];
 
@@ -98,7 +94,7 @@ const safetyGroups = [
 
 function HowItWorksPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-12 px-4 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-4 py-8 sm:px-8">
       <section>
         <h1 className="mb-2 font-headline text-headline-lg text-foreground">How it works</h1>
         <p className="max-w-prose font-body text-body-lg text-pretty text-muted-foreground">
@@ -108,20 +104,17 @@ function HowItWorksPage() {
 
       <section aria-labelledby="flow-heading" className="flex flex-col gap-6">
         <h2 id="flow-heading" className="font-headline text-headline-md text-foreground">Decision pipeline</h2>
-        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {pipeline.map(({ title, text, Icon }, index) => (
-            <article key={title} className="flex h-full flex-col gap-2 rounded-[16px] border border-border bg-card p-6 shadow-card">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-container text-on-primary-container">
-                  <Icon aria-hidden="true" className="h-5 w-5" />
-                </span>
-                {index < pipeline.length - 1 && <ArrowRight aria-hidden="true" className="hidden h-4 w-4 text-muted-foreground xl:block" />}
+        <ol className="flex flex-col divide-y divide-border rounded-[6px] border border-border bg-card">
+          {pipeline.map(({ title, text }, index) => (
+            <li key={title} className="flex gap-4 p-5">
+              <span className="font-title text-title-lg tabular-nums text-primary">{index + 1}</span>
+              <div className="flex flex-col gap-1">
+                <h3 className="font-title text-title-lg text-foreground">{title}</h3>
+                <p className="font-body text-body-md text-pretty text-muted-foreground">{text}</p>
               </div>
-              <h3 className="mt-1 font-title text-title-lg text-foreground">{title}</h3>
-              <p className="font-body text-body-md text-pretty text-muted-foreground">{text}</p>
-            </article>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       <section aria-labelledby="checks-grid-heading" className="flex flex-col gap-6">
@@ -134,7 +127,7 @@ function HowItWorksPage() {
 
         <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">
           {safetyGroups.map((group) => (
-            <article key={group.title} className="flex h-full flex-col gap-4 rounded-[16px] border border-border bg-card p-6 shadow-card">
+            <article key={group.title} className="flex h-full flex-col gap-4 rounded-[6px] border border-border bg-card p-6">
               <header className="flex items-center justify-between gap-2 border-b border-border pb-2">
                 <h3 className="font-title text-title-md text-foreground">{group.title}</h3>
                 <span className="rounded-full bg-primary-container px-2 py-1 font-label text-label-sm tabular-nums text-on-primary-container">

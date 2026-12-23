@@ -24,7 +24,9 @@ import {
   DEFAULT_FORM,
   NETWORK_ERROR_MESSAGE,
   RATE_LIMIT_MESSAGE,
+  PAYPAL_PRESET,
   SOURCE_LABELS,
+  displayReason,
   categoryLabel,
   createDecisionPayload,
   fetchDemoPresets,
@@ -84,8 +86,8 @@ const presetDisplayNames: Record<string, string> = {
 
 function RouteLoadError({ error, reset }: ErrorComponentProps) {
   return (
-    <main className="mx-auto w-full max-w-[1200px] px-4 py-12 sm:px-8">
-      <div className="rounded-[16px] border border-border bg-card p-8 shadow-card">
+    <main className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-8">
+      <div className="rounded-[6px] border border-border bg-card p-8">
         <h1 className="font-headline text-headline-md text-foreground">This page didn't load</h1>
         <p className="mt-2 font-body text-body-md text-muted-foreground">
           {error instanceof Error ? error.message : NETWORK_ERROR_MESSAGE}
@@ -245,7 +247,7 @@ function TryPaymentPage() {
   const safetyChecks = decision?.checks ?? CHECK_IDS.map((name) => ({ name, status: "not_relevant" as const }));
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 py-8 sm:px-8">
       <section className="mb-8">
         <h1 className="mb-2 font-headline text-headline-lg text-balance text-foreground">
           Try a failed payment
@@ -257,7 +259,7 @@ function TryPaymentPage() {
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         <div className="flex flex-col gap-6 lg:col-span-6">
-          <section aria-labelledby="examples-heading" className="rounded-[16px] border border-border bg-card p-6 shadow-card">
+          <section aria-labelledby="examples-heading" className="rounded-[6px] border border-border bg-card p-6">
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 id="examples-heading" className="font-title text-title-md text-foreground">
                 Example failures
@@ -265,12 +267,12 @@ function TryPaymentPage() {
               <span className="font-label text-label-sm text-muted-foreground">Click to load</span>
             </div>
             {presetResult.error && (
-              <p role="alert" className="mb-3 rounded-[10px] bg-destructive/10 px-3 py-2 font-body text-body-md text-destructive">
+              <p role="alert" className="mb-3 rounded-[6px] bg-destructive/10 px-3 py-2 font-body text-body-md text-destructive">
                 {presetResult.error}
               </p>
             )}
             <div className="flex flex-wrap gap-2" role="list" aria-label="Example failures">
-              {presetResult.presets.map((preset) => {
+              {[...presetResult.presets, PAYPAL_PRESET].map((preset) => {
                 const label = presetDisplayNames[preset.name] ?? preset.name;
                 const active = activePreset === preset.name;
                 return (
@@ -293,9 +295,9 @@ function TryPaymentPage() {
             </div>
           </section>
 
-          <article className="flex flex-col gap-6 rounded-[16px] border border-border bg-card p-6 shadow-card">
+          <article className="flex flex-col gap-6 rounded-[6px] border border-border bg-card p-6">
             <header className="flex flex-col gap-1">
-              <h2 className="font-title text-title-lg text-foreground">Payment parameters</h2>
+              <h2 className="font-title text-title-lg text-foreground">Payment details</h2>
               <p className="font-body text-body-md text-muted-foreground">
                 Adjust any field below and run the decision engine.
               </p>
@@ -306,7 +308,7 @@ function TryPaymentPage() {
                 <div className="flex flex-col gap-1">
                   <Label htmlFor="field-method" className="font-label text-label-md text-foreground">Method</Label>
                   <Select value={form.method} onValueChange={(value) => updateForm("method", value as FormValues["method"])}>
-                    <SelectTrigger id="field-method" className="min-h-10 rounded-[10px] border-border bg-card px-4 py-2 font-body text-body-md">
+                    <SelectTrigger id="field-method" className="min-h-10 rounded-[6px] border-border bg-card px-4 py-2 font-body text-body-md">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -320,7 +322,7 @@ function TryPaymentPage() {
                 <div className="flex flex-col gap-1">
                   <Label htmlFor="field-channel" className="font-label text-label-md text-foreground">Channel</Label>
                   <Select value={form.channel} onValueChange={(value) => updateForm("channel", value as FormValues["channel"])}>
-                    <SelectTrigger id="field-channel" className="min-h-10 rounded-[10px] border-border bg-card px-4 py-2 font-body text-body-md">
+                    <SelectTrigger id="field-channel" className="min-h-10 rounded-[6px] border-border bg-card px-4 py-2 font-body text-body-md">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -338,7 +340,7 @@ function TryPaymentPage() {
                   required
                   value={form.errorCode}
                   onChange={(event) => updateForm("errorCode", event.target.value)}
-                  className="min-h-10 rounded-[10px] border-border bg-card px-4 py-2 font-mono text-mono-md"
+                  className="min-h-10 rounded-[6px] border-border bg-card px-4 py-2 font-mono text-mono-md"
                 />
               </div>
 
@@ -349,7 +351,7 @@ function TryPaymentPage() {
                   rows={3}
                   value={form.errorDescription}
                   onChange={(event) => updateForm("errorDescription", event.target.value)}
-                  className="min-h-20 rounded-[10px] border-border bg-card px-4 py-2 font-body text-body-md"
+                  className="min-h-20 rounded-[6px] border-border bg-card px-4 py-2 font-body text-body-md"
                 />
               </div>
 
@@ -361,7 +363,7 @@ function TryPaymentPage() {
                       value={form.network || "UNSPECIFIED"}
                       onValueChange={(value) => updateForm("network", value === "UNSPECIFIED" ? "" : value as FormValues["network"])}
                     >
-                      <SelectTrigger id="field-network" className="min-h-10 rounded-[10px] border-border bg-card px-4 py-2 font-body text-body-md">
+                      <SelectTrigger id="field-network" className="min-h-10 rounded-[6px] border-border bg-card px-4 py-2 font-body text-body-md">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -380,7 +382,7 @@ function TryPaymentPage() {
                       id="field-merchant-advice"
                       value={form.merchantAdviceCode}
                       onChange={(event) => updateForm("merchantAdviceCode", event.target.value)}
-                      className="min-h-10 rounded-[10px] border-border bg-card px-4 py-2 font-mono text-mono-md"
+                      className="min-h-10 rounded-[6px] border-border bg-card px-4 py-2 font-mono text-mono-md"
                     />
                   </div>
                 </div>
@@ -400,7 +402,7 @@ function TryPaymentPage() {
                       required
                       value={form.amountRupees}
                       onChange={(event) => updateForm("amountRupees", event.target.value)}
-                      className="min-h-10 rounded-[10px] border-border bg-card pl-10 pr-4 py-2 font-body text-body-md tabular-nums"
+                      className="min-h-10 rounded-[6px] border-border bg-card pl-10 pr-4 py-2 font-body text-body-md tabular-nums"
                     />
                   </div>
                 </div>
@@ -414,7 +416,7 @@ function TryPaymentPage() {
                     required
                     value={form.attemptNumber}
                     onChange={(event) => updateForm("attemptNumber", event.target.value)}
-                    className="min-h-10 rounded-[10px] border-border bg-card px-4 py-2 font-body text-body-md tabular-nums"
+                    className="min-h-10 rounded-[6px] border-border bg-card px-4 py-2 font-body text-body-md tabular-nums"
                   />
                 </div>
               </div>
@@ -433,7 +435,7 @@ function TryPaymentPage() {
                   />
                   Use AI model
                 </label>
-                <Button type="submit" disabled={isLoading} className="min-h-10 rounded-[10px] px-8 font-label text-label-lg !text-primary-foreground">
+                <Button type="submit" disabled={isLoading} className="min-h-10 rounded-[6px] px-8 font-label text-label-lg !text-primary-foreground">
                   {isLoading ? <><LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" /> Deciding…</> : "Decide"}
                 </Button>
               </footer>
@@ -442,9 +444,9 @@ function TryPaymentPage() {
         </div>
 
         <div className="lg:col-span-6">
-          <article aria-labelledby="decision-heading" aria-busy={isLoading} className="flex flex-col gap-6 rounded-[16px] border border-border bg-card p-6 shadow-card sm:p-8">
+          <article aria-labelledby="decision-heading" aria-busy={isLoading} className="flex flex-col gap-6 rounded-[6px] border border-border bg-card p-6 sm:p-8">
             {errorMessage && (
-              <div role="alert" className="flex items-start gap-2 rounded-[10px] border border-destructive/20 bg-destructive/10 p-3 font-body text-body-md text-destructive">
+              <div role="alert" className="flex items-start gap-2 rounded-[6px] border border-destructive/20 bg-destructive/10 p-3 font-body text-body-md text-destructive">
                 <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -459,7 +461,7 @@ function TryPaymentPage() {
                       {ACTION_LABELS[decision.action]}
                     </h2>
                   </div>
-                  <p className="font-body text-body-lg text-pretty text-muted-foreground">{decision.reason}</p>
+                  <p className="font-body text-body-lg text-pretty text-muted-foreground">{displayReason(decision.reason)}</p>
                 </header>
 
                 <section aria-labelledby="facts-heading">
@@ -480,7 +482,7 @@ function TryPaymentPage() {
                         size="sm"
                         disabled={isTraceLoading}
                         onClick={() => void loadTimeline()}
-                        className="mt-1 w-fit rounded-[10px] border-border bg-muted font-label text-label-md"
+                        className="mt-1 w-fit rounded-[6px] border-border bg-muted font-label text-label-md"
                       >
                         {isTraceLoading && <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />}
                         View timeline
@@ -490,7 +492,7 @@ function TryPaymentPage() {
                 </section>
 
                 {isTimelineOpen && (
-                  <section aria-label="Trace timeline" className="rounded-[12px] border border-border bg-muted/60 p-4">
+                  <section aria-label="Trace timeline" className="rounded-[6px] border border-border bg-muted/60 p-4">
                     <h3 className="mb-3 font-title text-title-md text-foreground">Trace timeline</h3>
                     {isTraceLoading && <p className="font-body text-body-md text-muted-foreground">Loading timeline…</p>}
                     {traceError && <p role="alert" className="font-body text-body-md text-destructive">{traceError}</p>}
@@ -514,15 +516,12 @@ function TryPaymentPage() {
                 )}
               </>
             ) : (
-              <header className="flex flex-col gap-2 border-b border-border pb-6">
-                <span className="font-label text-label-md text-muted-foreground">AR3 Decision</span>
-                <h2 id="decision-heading" className="font-display text-display-lg-mobile text-foreground md:text-display-lg">
-                  Pick an example and press Decide
-                </h2>
-              </header>
+              <p id="decision-heading" className="font-body text-body-md text-muted-foreground">
+                Pick an example and press Decide. The decision and its 17 safety checks appear here.
+              </p>
             )}
 
-            <section aria-labelledby="safety-checks-heading" className="flex flex-col gap-2 border-t border-border pt-6">
+            {decision && <section aria-labelledby="safety-checks-heading" className="flex flex-col gap-2 border-t border-border pt-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 id="safety-checks-heading" className="font-title text-title-md text-foreground">Safety checks</h3>
                 <div className="flex flex-wrap items-center gap-3 font-label text-label-sm">
@@ -553,7 +552,7 @@ function TryPaymentPage() {
                 })}
               </div>
               <p className="min-h-5 font-label text-label-sm text-muted-foreground" aria-live="polite">{safetyReadout}</p>
-            </section>
+            </section>}
 
             {decision && <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -573,7 +572,7 @@ function TryPaymentPage() {
                 size="sm"
                 disabled={!decision.signature}
                 onClick={() => void copySignature()}
-                className="shrink-0 rounded-[10px] border-border bg-muted font-label text-label-md"
+                className="shrink-0 rounded-[6px] border-border bg-muted font-label text-label-md"
               >
                 {copied ? <Check aria-hidden="true" /> : <Clipboard aria-hidden="true" />}
                 {copied ? "Copied" : "Copy signature"}

@@ -18,7 +18,7 @@ export function SiteHeader() {
           to="/"
           className="flex min-w-0 items-center gap-4 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary font-headline text-label-lg font-semibold tracking-tight text-primary-foreground">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-primary font-headline text-label-lg font-semibold tracking-tight text-primary-foreground">
             AR3
           </span>
           <span className="flex min-w-0 flex-col">
@@ -37,7 +37,7 @@ export function SiteHeader() {
                 key={item.to}
                 to={item.to}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-[10px] px-4 py-2 font-label text-label-lg transition-colors duration-150 ease-out ${
+                className={`rounded-[6px] px-4 py-2 font-label text-label-lg transition-colors duration-150 ease-out ${
                   active
                     ? "bg-primary-container text-on-primary-container"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -64,7 +64,7 @@ export function SiteFooter() {
           rel="noreferrer"
           className="inline-flex items-center gap-1 break-all font-label text-label-md text-primary hover:underline"
         >
-          https://github.com/punar4/ar3/tree/v3
+          Code on GitHub
           <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         </a>
       </div>

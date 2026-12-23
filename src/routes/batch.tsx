@@ -11,6 +11,7 @@ import {
   NETWORK_ERROR_MESSAGE,
   RATE_LIMIT_MESSAGE,
   SOURCE_LABELS,
+  displayReason,
   firstValidationMessage,
   getApiBaseUrl,
   type ApiPreset,
@@ -68,7 +69,7 @@ const channelLabel = (channel: string) => (channel === "RECURRING" ? "Recurring"
 function BatchPage() {
   const [payments, setPayments] = useState<BatchPayment[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [useModel, setUseModel] = useState(false);
+  const [useModel, setUseModel] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [result, setResult] = useState<BatchResult | null>(null);
@@ -129,7 +130,7 @@ function BatchPage() {
   const decisions = new Map(result?.rows.map((row) => [row.payment_id, row]) ?? []);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-4 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-4 py-8 sm:px-8">
       <section>
         <h1 className="mb-2 font-headline text-headline-lg text-balance text-foreground">Sample batch</h1>
         <p className="max-w-prose font-body text-body-lg text-pretty text-muted-foreground">
@@ -138,7 +139,7 @@ function BatchPage() {
         </p>
       </section>
 
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-border bg-card p-6 shadow-card">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[6px] border border-border bg-card p-6">
         <label className="inline-flex cursor-pointer select-none items-center gap-2 font-label text-label-lg text-foreground">
           <input
             type="checkbox"
@@ -156,7 +157,7 @@ function BatchPage() {
           type="button"
           onClick={() => void decideAll()}
           disabled={isLoading || payments.length === 0}
-          className="min-h-10 rounded-[10px] px-8 font-label text-label-lg !text-primary-foreground"
+          className="min-h-10 rounded-[6px] px-8 font-label text-label-lg !text-primary-foreground"
         >
           {isLoading ? (
             <>
@@ -169,7 +170,7 @@ function BatchPage() {
       </section>
 
       {(errorMessage || loadError) && (
-        <div role="alert" className="flex items-start gap-2 rounded-[10px] border border-destructive/20 bg-destructive/10 p-3 font-body text-body-md text-destructive">
+        <div role="alert" className="flex items-start gap-2 rounded-[6px] border border-destructive/20 bg-destructive/10 p-3 font-body text-body-md text-destructive">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMessage ?? loadError}</span>
         </div>
@@ -178,7 +179,7 @@ function BatchPage() {
       {result && (
         <section aria-label="Money summary" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {tiles.map((tile) => (
-            <div key={tile.label} className="rounded-[16px] border border-border bg-card p-5 shadow-card">
+            <div key={tile.label} className="rounded-[6px] border border-border bg-card p-5">
               <p className={`font-display text-title-lg tabular-nums ${tile.cls}`}>{rupees(tile.value)}</p>
               <p className="mt-1 font-label text-label-md text-muted-foreground">{tile.label}</p>
             </div>
@@ -186,7 +187,7 @@ function BatchPage() {
         </section>
       )}
 
-      <section className="w-full overflow-x-auto rounded-[16px] border border-border bg-card shadow-card">
+      <section className="w-full overflow-x-auto rounded-[6px] border border-border bg-card">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-border bg-muted">
@@ -201,7 +202,7 @@ function BatchPage() {
             {payments.map((payment) => {
               const row = decisions.get(payment.payment_id);
               return (
-                <tr key={payment.payment_id} title={row?.decision.reason}>
+                <tr key={payment.payment_id}>
                   <td className="px-4 py-3 font-mono text-mono-sm text-foreground">{payment.payment_id}</td>
                   <td className="px-4 py-3 font-body text-body-md text-foreground">{payment.method}</td>
                   <td className="px-4 py-3 font-body text-body-md text-muted-foreground">{channelLabel(payment.channel)}</td>
@@ -213,6 +214,9 @@ function BatchPage() {
                         <span aria-hidden="true" className={`h-3 w-3 rounded-[3px] ${ACTION_COLOR_CLASSES[row.decision.action]}`} />
                         {ACTION_LABELS[row.decision.action]}
                       </span>
+                    ) : null}
+                    {row ? (
+                      <p className="mt-1 max-w-[280px] font-body text-[13px] leading-snug text-muted-foreground">{displayReason(row.decision.reason)}</p>
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}
@@ -231,7 +235,7 @@ function BatchPage() {
       </section>
       {result && (
         <p className="font-body text-body-md text-muted-foreground">
-          Hover a row for AR3's reason. Without the AI, unknown codes go to a person; with it on, at most 5 unknown rows are read by the model.
+          Without the AI, unknown codes go to a person; with it on, at most 5 unknown rows are read by the model.
         </p>
       )}
     </main>
