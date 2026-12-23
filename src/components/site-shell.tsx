@@ -4,6 +4,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 const navigation = [
   { to: "/", label: "Try a failed payment" },
   { to: "/how-it-works", label: "How it works" },
+  { to: "/batch", label: "Sample batch" },
   { to: "/results", label: "Results" },
 ] as const;
 

@@ -34,7 +34,7 @@ const metrics = [
     detail: "Retrying everything made 129 on the same codes.",
   },
   {
-    value: "147",
+    value: "153",
     title: "Automated tests",
     detail: "Rules, safety checks, prompt injection, network rules and the API. No API keys needed.",
   },
