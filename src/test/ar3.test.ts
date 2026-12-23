@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  DEFAULT_DECISION,
   createDecisionPayload,
   firstValidationMessage,
   rupeesToPaise,
@@ -54,6 +53,6 @@ describe("AR3 demo request formatting", () => {
   });
 
   it("keeps the signature display shortened like the supplied screen", () => {
-    expect(signatureLabel(DEFAULT_DECISION.signature ?? "")).toBe("hmac_sha256_7a91e4b2...c802");
+    expect(signatureLabel("abcdefghijklmnopqrstuvwxyz0123456789")).toBe("abcdefghijklmnopqrst...6789");
   });
 });
