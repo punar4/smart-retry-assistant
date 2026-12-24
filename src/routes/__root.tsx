@@ -84,12 +84,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "AR3" },
       { name: "description", content: "Assess, then Retry, Reroute or Refuse" },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "Punarnava Viswanath" },
       { property: "og:title", content: "AR3" },
       { property: "og:description", content: "Assess, then Retry, Reroute or Refuse" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
